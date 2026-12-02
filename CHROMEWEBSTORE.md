@@ -35,7 +35,7 @@ Key Features:
 These justifications must be submitted to the Chrome Web Store review team to explain why each permission is required:
 
 ### 1. `storage`
-- **Justification**: Required to securely save the user's Gemini API Key, preferred Gemini Model (e.g., `gemini-3.5-flash`), and cache loaded guidance database use-cases offline.
+- **Justification**: Required to securely save the user's Gemini API Key, preferred Gemini Model (e.g., `gemini-3.6-flash`), and cache loaded guidance database use-cases offline.
 
 ### 2. `scripting`
 - **Justification**: Required to run a lightweight script on the inspected page tab to traverse and capture the simplified DOM hierarchy for analysis, as well as coordinate visual highlights and scrolling behaviors.

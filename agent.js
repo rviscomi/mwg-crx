@@ -83,7 +83,13 @@ function supportsThinking(modelName) {
   const name = modelName.toLowerCase();
   return name.includes("gemini-2.") || 
          name.includes("gemini-3") || 
+         name.includes("gemini-4") || 
          name.includes("thinking");
+}
+
+// Gemini 4 models control reasoning with thinkingLevel (no thinkingBudget, no "minimal" level).
+function usesThinkingLevel(modelName) {
+  return !!modelName && modelName.toLowerCase().includes("gemini-4");
 }
 
 function getNormalizedToolKey(name, args) {
@@ -205,9 +211,9 @@ async function runGeminiAgent(loggerId, startPrompt, systemInstruction, response
     };
 
     if (supportsThinking(config.model)) {
-      requestBody.generationConfig.thinkingConfig = {
-        thinkingBudget: 2048
-      };
+      requestBody.generationConfig.thinkingConfig = usesThinkingLevel(config.model)
+        ? { thinkingLevel: "low" }
+        : { thinkingBudget: 2048 };
     }
 
     const historySummary = history.map(h => `${h.role} (${h.parts.map(p => Object.keys(p).join(',')).join(' | ')})`).join(' -> ');
@@ -519,6 +525,10 @@ async function generateEarlyReport(url, history, baseSystemInstruction, response
 
     // We do NOT add thinkingConfig here because thinking budget consumes output tokens,
     // and we need to maximize the tokens available for the final JSON report.
+    // Gemini 4 models think by default (medium/high), so dial them down to the lowest level.
+    if (usesThinkingLevel(config.model)) {
+      requestBody.generationConfig.thinkingConfig = { thinkingLevel: "low" };
+    }
 
     let response;
     try {

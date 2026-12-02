@@ -1,7 +1,33 @@
 // Config Management Script
+
+// Selectable Gemini models. Keep in sync with the #settings-model <select> in panel.html.
+const GEMINI_MODELS = [
+  { id: "gemini-4-carbon", label: "Gemini 4 Carbon" },
+  { id: "gemini-4-neon", label: "Gemini 4 Neon" },
+  { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
+  { id: "gemini-4-argon", label: "Gemini 4 Argon" },
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
+  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" }
+];
+
+const DEFAULT_MODEL = "gemini-3.6-flash";
+
+// Previously selectable models that are deprecated or superseded, mapped to their replacements.
+const LEGACY_MODEL_MIGRATIONS = {
+  "gemini-3.5-flash": "gemini-3.6-flash", // Deprecated; the API routes it to 3.6 Flash
+  "gemini-3.1-flash-lite": "gemini-3.5-flash-lite",
+  "gemini-3.1-pro-preview": "gemini-4-argon"
+};
+
+function getModelLabel(modelId) {
+  const model = GEMINI_MODELS.find(m => m.id === modelId);
+  return model ? model.label : modelId;
+}
+
 let config = {
   apiKey: "",
-  model: "gemini-3.5-flash",
+  model: DEFAULT_MODEL,
   maxRpm: 1000,
   maxTpm: 1000000,
   baseUrl: "https://mwg-cf.rviscomi-555.workers.dev/",
@@ -30,6 +56,10 @@ async function loadConfig() {
     document.getElementById("settings-api-key").value = data.apiKey;
   }
   if (data.model) {
+    if (LEGACY_MODEL_MIGRATIONS[data.model]) {
+      data.model = LEGACY_MODEL_MIGRATIONS[data.model];
+      await chrome.storage.local.set({ model: data.model });
+    }
     config.model = data.model;
     document.getElementById("settings-model").value = data.model;
   }

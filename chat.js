@@ -992,12 +992,16 @@ function getFriendlyErrorMessage(err) {
   if (msg.includes("503") || msg.includes("UNAVAILABLE") || msg.includes("experiencing high demand")) {
     let response = `Rawr! 🦖 The Gemini API is currently experiencing a massive meteor shower of demand (Error 503)! ☄️ Spikes in demand are usually temporary. Please try again in a few moments, or check back once the dust settles!`;
     
-    if (config.model === "gemini-3.6-flash") {
-      response += `\n\nWould you like to switch to a lower model like **Gemini 3.1 Flash Lite** to see if it has more availability?\n\n[⚙️ Switch model to Gemini 3.1 Flash Lite](suggest:Switch model to Gemini 3.1 Flash Lite)`;
-    } else if (config.model === "gemini-3.5-flash") {
-      response += `\n\nWould you like to switch to a lower model like **Gemini 3.1 Flash Lite** to see if it has more availability?\n\n[⚙️ Switch model to Gemini 3.1 Flash Lite](suggest:Switch model to Gemini 3.1 Flash Lite)`;
-    } else if (config.model === "gemini-3.1-pro-preview") {
-      response += `\n\nWould you like to switch to a faster model like **Gemini 3.6 Flash**, **Gemini 3.5 Flash** or **Gemini 3.1 Flash Lite**?\n\n[⚙️ Switch model to Gemini 3.6 Flash](suggest:Switch model to Gemini 3.6 Flash) [⚙️ Switch model to Gemini 3.5 Flash](suggest:Switch model to Gemini 3.5 Flash) [⚙️ Switch model to Gemini 3.1 Flash Lite](suggest:Switch model to Gemini 3.1 Flash Lite)`;
+    // Suggest lighter models (ordered from heaviest to lightest in GEMINI_MODELS) that may have more availability.
+    const currentIndex = GEMINI_MODELS.findIndex(m => m.id === config.model);
+    const fallbacks = GEMINI_MODELS
+      .filter(m => m.id === "gemini-3.6-flash" || m.id === "gemini-3.5-flash-lite")
+      .filter(m => currentIndex === -1 || GEMINI_MODELS.indexOf(m) > currentIndex);
+
+    if (fallbacks.length > 0) {
+      const names = fallbacks.map(m => `**${m.label}**`).join(" or ");
+      const links = fallbacks.map(m => `[⚙️ Switch model to ${m.label}](suggest:Switch model to ${m.label})`).join(" ");
+      response += `\n\nWould you like to switch to a lighter model like ${names} to see if it has more availability?\n\n${links}`;
     }
     
     return response;
@@ -1041,23 +1045,13 @@ async function handleSendChatMessage() {
   appendChatMessage("user", message);
 
   if (message.startsWith("Switch model to ")) {
-    const targetModelName = message.substring("Switch model to ".length).trim();
-    let modelValue = "";
-    let modelLabel = "";
-    if (targetModelName.includes("3.6 Flash") || targetModelName.includes("gemini-3.6-flash")) {
-      modelValue = "gemini-3.6-flash";
-      modelLabel = "Gemini 3.6 Flash";
-    } else if (targetModelName.includes("3.5 Flash") || targetModelName.includes("gemini-3.5-flash")) {
-      modelValue = "gemini-3.5-flash";
-      modelLabel = "Gemini 3.5 Flash";
-    } else if (targetModelName.includes("3.1 Flash Lite") || targetModelName.includes("gemini-3.1-flash-lite")) {
-      modelValue = "gemini-3.1-flash-lite";
-      modelLabel = "Gemini 3.1 Flash Lite";
-    } else if (targetModelName.includes("3.1 Pro") || targetModelName.includes("gemini-3.1-pro-preview")) {
-      modelValue = "gemini-3.1-pro-preview";
-      modelLabel = "Gemini 3.1 Pro Preview";
-    }
-    
+    const targetModelName = message.substring("Switch model to ".length).trim().toLowerCase();
+    const targetModel = GEMINI_MODELS.find(m =>
+      m.id === targetModelName || m.label.toLowerCase() === targetModelName
+    );
+    const modelValue = targetModel ? targetModel.id : "";
+    const modelLabel = targetModel ? targetModel.label : "";
+
     if (modelValue) {
       const modelMsgBubble = appendChatMessage("model", "", true);
       const responseContent = modelMsgBubble.querySelector(".dino-response-content");
